@@ -1,409 +1,270 @@
-# Cloud Storage Uploader
+# Cloud Storage Uploader - Azure Blob Storage
 
-A modular Java library for uploading files to various storage services with a unified interface. The library provides a consistent API across different storage providers while allowing selective dependency inclusion and provider-agnostic configuration.
+A modular Java library for uploading files to Azure Blob Storage with a clean, extensible architecture. This branch focuses exclusively on Azure Blob Storage support.
 
 ## Features
 
-- Unified interface for all storage providers
-- Provider-agnostic configuration system
-- ServiceLoader-based provider discovery
-- Local file system support
-- Kubernetes volume mount support
+- Unified interface for storage operations
+- ServiceLoader-based provider architecture
 - Asynchronous operations using CompletableFuture
 - Support for both file and stream-based uploads
 - Automatic content type detection
 - Custom metadata support
-- Modular architecture for selective dependency inclusion
 - Comprehensive test coverage
 - Error handling and retry support
 
-## Supported Storage Providers
+## Supported Storage Provider
 
-- Local File System
-- Kubernetes Volume Mounts
-- AWS S3
-- Azure Blob Storage
-- Google Cloud Storage
-- Google Drive
-- Dropbox
-- Box
-- SharePoint
-- FTP
+- **Azure Blob Storage** - Full support for Azure Blob Storage with connection string authentication
 
 ## Requirements
 
 - Java 17 or higher
 - Maven 3.x or higher
+- Azure Storage Account
 
 ## Architecture
 
-The library uses a modular architecture with provider-agnostic configuration:
+The library uses a modular architecture:
 
-- Core Module:
+- **Core Module**: Defines interfaces and base classes
   - `StorageUploader`: Main interface for upload operations
   - `StorageConfig`: Unified configuration management
-  - `StorageFactory`: Provider discovery and instantiation
+  - `StorageFactory`: Provider discovery using ServiceLoader
   - `StorageProvider`: Provider implementation interface
 
-- Provider Modules:
-  - Each provider is in a separate module
-  - Providers are discovered using Java's ServiceLoader
-  - Dependencies are isolated per provider
-  - No provider-specific code in core or example modules
+- **Azure Blob Module**: Azure Blob Storage implementation
+  - Discovered automatically via ServiceLoader
+  - Supports connection string authentication
+  - Full async support with CompletableFuture
+
+- **Examples Module**: Sample usage demonstrating the library
 
 ## Getting Started
 
-### Prerequisites
+### Building the Library
 
-- Java 17 or higher
-- Maven 3.6 or higher
+```bash
+# Build all modules
+mvn clean install
 
-### Installation
+# Skip tests
+mvn clean install -DskipTests
+```
 
-Add the core dependency to your project's `pom.xml`:
+### Using in Your Project
+
+Add the dependencies to your `pom.xml`:
 
 ```xml
-<dependency>
-    <groupId>com.clouduploader</groupId>
-    <artifactId>core</artifactId>
-    <version>1.0.0</version>
-</dependency>
+<dependencies>
+    <!-- Core library -->
+    <dependency>
+        <groupId>com.clouduploader</groupId>
+        <artifactId>core</artifactId>
+        <version>1.0.0</version>
+    </dependency>
+    
+    <!-- Azure Blob Storage provider -->
+    <dependency>
+        <groupId>com.clouduploader</groupId>
+        <artifactId>azure-blob</artifactId>
+        <version>1.0.0</version>
+    </dependency>
+</dependencies>
 ```
 
-Then add only the provider modules you need:
+## Usage Example
 
-```xml
-<!-- Local Storage -->
-<dependency>
-    <groupId>com.clouduploader</groupId>
-    <artifactId>local</artifactId>
-    <version>1.0.0</version>
-</dependency>
-
-<!-- AWS S3 -->
-<dependency>
-    <groupId>com.clouduploader</groupId>
-    <artifactId>aws-s3</artifactId>
-    <version>1.0.0</version>
-</dependency>
-
-<!-- Add other providers as needed -->
-```
-
-## Basic Usage
+### Basic Upload
 
 ```java
-// Create provider-agnostic configuration
-StorageConfig config = StorageConfig.forType("local")
-    .withProperty("basePath", "/path/to/storage")
-    .withProperty("createDirectories", "true");
+import com.clouduploader.core.*;
+import java.nio.file.Paths;
+import java.util.Map;
 
-// Create uploader using factory
+// Create configuration
+StorageConfig config = StorageConfig.forType("azure")
+    .withProperty("connectionString", "YOUR_AZURE_CONNECTION_STRING")
+    .withProperty("container", "your-container-name");
+
+// Create uploader via ServiceLoader
 StorageUploader uploader = StorageFactory.createUploader(config);
 
-// Upload a file
-Path sourcePath = Paths.get("path/to/file.txt");
-Map<String, String> metadata = Map.of(
-    "uploaded-by", "example-app",
-    "timestamp", String.valueOf(System.currentTimeMillis())
-);
+// Upload file
+UploadResult result = uploader.upload(
+    Paths.get("myfile.txt"),
+    "destination/myfile.txt",
+    Map.of("category", "documents")
+).get();
 
-// Perform upload
-CompletableFuture<UploadResult> future = uploader.upload(sourcePath, "destination.txt", metadata);
+System.out.println("Uploaded: " + result.getDestination());
+```
 
-// Handle the result
-future.thenAccept(result -> {
-    System.out.println("File uploaded successfully");
-    System.out.println("Destination: " + result.getDestination());
-    System.out.println("Size: " + result.getSize());
-    System.out.println("Content Type: " + result.getContentType());
-    System.out.println("Identifier: " + result.getIdentifier());
-}).exceptionally(throwable -> {
-    System.err.println("Upload failed: " + throwable.getMessage());
-    return null;
-});
-
-## Provider Configuration
-
-All providers are configured using the `StorageConfig` class, eliminating the need for provider-specific code in your application.
-
-### Local File System
+### Configuration from Environment Variables
 
 ```java
-// Basic local storage
-StorageConfig config = StorageConfig.forType("local")
-    .withProperty("basePath", "/path/to/storage")
-    .withProperty("createDirectories", "true");
+import com.clouduploader.core.*;
+import java.util.Map;
 
-// With custom permissions (POSIX systems)
-StorageConfig config = StorageConfig.forType("local")
-    .withProperty("basePath", "/path/to/storage")
-    .withProperty("permissions", "rw-r--r--")
-    .withProperty("createDirectories", "true");
+StorageConfig config = StorageConfig.forType("azure")
+    .withProperty("connectionString", System.getenv("AZURE_STORAGE_CONNECTION_STRING"))
+    .withProperty("container", System.getenv("AZURE_CONTAINER_NAME"));
 
 StorageUploader uploader = StorageFactory.createUploader(config);
 ```
 
-### Kubernetes Volume Mount
+## Azure Blob Storage Configuration
 
-```java
-StorageConfig config = StorageConfig.forType("mount")
-    .withProperty("basePath", "/mnt/data")
-    .withProperty("subPath", "uploads");
+### Required Properties
 
-StorageUploader uploader = StorageFactory.createUploader(config);
+- `connectionString`: Azure Storage connection string
+- `container`: Blob container name
+
+### Connection String Format
+
+```
+DefaultEndpointsProtocol=https;AccountName=your_account;AccountKey=your_key;EndpointSuffix=core.windows.net
 ```
 
-### AWS S3
+### Finding Your Connection String
 
-```java
-StorageConfig config = StorageConfig.forType("s3")
-    .withProperty("bucket", "my-bucket")
-    .withProperty("region", "us-east-1");
+1. Go to Azure Portal (https://portal.azure.com)
+2. Navigate to your Storage Account
+3. Go to "Access keys" under Security + networking
+4. Copy the connection string from key1 or key2
 
-StorageUploader uploader = StorageFactory.createUploader(config);
+## Running the Example
+
+Set environment variables:
+
+```bash
+# Windows (PowerShell)
+$env:AZURE_STORAGE_CONNECTION_STRING="your_connection_string"
+$env:AZURE_CONTAINER_NAME="your_container"
+
+# Linux/Mac
+export AZURE_STORAGE_CONNECTION_STRING="your_connection_string"
+export AZURE_CONTAINER_NAME="your_container"
 ```
 
-### Azure Blob Storage
+Run the example:
+
+```bash
+cd examples
+mvn clean package
+java -jar target/examples-1.0.0-jar-with-dependencies.jar /path/to/your/file.txt
+```
+
+## Project Structure
+
+```
+cloud-storage-uploader/
+├── core/                           # Core interfaces and utilities
+│   └── src/main/java/
+│       └── com/clouduploader/core/
+│           ├── StorageUploader.java
+│           ├── StorageConfig.java
+│           ├── StorageFactory.java
+│           ├── StorageProvider.java
+│           └── ...
+├── azure-blob/                     # Azure Blob Storage implementation
+│   └── src/main/java/
+│       └── com/clouduploader/azure/
+│           ├── AzureBlobStorageUploader.java
+│           └── AzureBlobStorageProvider.java
+└── examples/                       # Usage examples
+    └── src/main/java/
+        └── com/clouduploader/examples/
+            └── CloudUploaderExample.java
+```
+
+## API Reference
+
+### StorageUploader Interface
+
+```java
+public interface StorageUploader {
+    // Upload from file path
+    CompletableFuture<UploadResult> upload(
+        Path sourcePath,
+        String destination,
+        Map<String, String> metadata
+    );
+    
+    // Upload from input stream
+    CompletableFuture<UploadResult> upload(
+        InputStream inputStream,
+        String destination,
+        Map<String, String> metadata
+    );
+    
+    // Check if uploader is ready
+    boolean isReady();
+}
+```
+
+### StorageConfig
 
 ```java
 StorageConfig config = StorageConfig.forType("azure")
-    .withProperty("connectionString", "your-connection-string")
-    .withProperty("container", "my-container");
-
-StorageUploader uploader = StorageFactory.createUploader(config);
+    .withProperty("key", "value")
+    .withProperties(Map.of("key1", "value1", "key2", "value2"));
 ```
 
-### Google Cloud Storage
-
-The Google Cloud Storage implementation uses the Google Cloud Storage client library.
+### UploadResult
 
 ```java
-import com.clouduploader.gcp.GCPStorageUploader;
-import com.google.cloud.storage.Storage;
-import com.google.cloud.storage.StorageOptions;
-
-// Create GCP client
-Storage storage = StorageOptions.getDefaultInstance().getService();
-
-// Create uploader
-StorageUploader uploader = GCPStorageUploader.builder()
-    .storage(storage)
-    .bucket("my-bucket")
-    .build();
+public class UploadResult {
+    String getDestination();    // File destination path
+    String getIdentifier();     // Provider-specific identifier (e.g., blob URL)
+    long getSize();            // File size in bytes
+    String getContentType();   // MIME content type
+}
 ```
 
-### Google Drive
-
-The Google Drive implementation uses the Google Drive API v3.
+## Error Handling
 
 ```java
-import com.clouduploader.googledrive.GoogleDriveUploader;
-import com.google.api.services.drive.Drive;
-
-// Create Google Drive client
-Drive driveService = // configure using Google Drive API
-
-// Create uploader
-StorageUploader uploader = GoogleDriveUploader.builder()
-    .driveService(driveService)
-    .parentFolder("optional-folder-id") // Optional
-    .build();
-```
-
-### Dropbox
-
-The Dropbox implementation uses the Dropbox Core SDK.
-
-```java
-import com.clouduploader.dropbox.DropboxStorageUploader;
-import com.dropbox.core.v2.DbxClientV2;
-
-// Create Dropbox client
-DbxClientV2 client = // configure using Dropbox SDK
-
-// Create uploader
-StorageUploader uploader = DropboxStorageUploader.builder()
-    .client(client)
-    .basePath("/optional/base/path") // Optional
-    .build();
-```
-
-### Box
-
-The Box implementation uses the Box Java SDK.
-
-```java
-import com.clouduploader.box.BoxStorageUploader;
-import com.box.sdk.BoxAPIConnection;
-
-// Create Box client
-BoxAPIConnection api = new BoxAPIConnection("your-access-token");
-
-// Create uploader
-StorageUploader uploader = BoxStorageUploader.builder()
-    .api(api)
-    .folderId("optional-folder-id") // Optional
-    .build();
-```
-
-### SharePoint
-
-The SharePoint implementation uses the Microsoft Graph API.
-
-```java
-import com.clouduploader.sharepoint.SharePointStorageUploader;
-import com.microsoft.graph.requests.GraphServiceClient;
-
-// Create Graph client
-GraphServiceClient graphClient = // configure using Microsoft Graph SDK
-
-// Create uploader
-StorageUploader uploader = SharePointStorageUploader.builder()
-    .graphClient(graphClient)
-    .siteId("your-site-id")
-    .driveId("your-drive-id")
-    .parentFolder("optional-folder-id") // Optional
-    .build();
-```
-
-### FTP
-
-The FTP implementation uses Apache Commons Net.
-
-```java
-import com.clouduploader.ftp.FTPStorageUploader;
-
-// Create uploader
-StorageUploader uploader = FTPStorageUploader.builder()
-    .host("ftp.example.com")
-    .port(21) // Optional, default is 21
-    .username("username")
-    .password("password")
-    .basePath("/optional/base/path") // Optional
-    .build();
-```
-
-## Kubernetes Deployment
-
-The library can be easily deployed in Kubernetes using ConfigMaps for configuration:
-
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: storage-config
-data:
-  # Local storage configuration
-  STORAGE_TYPE: "local"
-  STORAGE_PATH: "/data/storage"
-  STORAGE_PERMISSIONS: "rw-r--r--"
-  STORAGE_CREATE_DIRS: "true"
-
-  # Or mounted volume configuration
-  # STORAGE_TYPE: "mount"
-  # MOUNT_PATH: "/mnt/data"
-  # MOUNT_SUBPATH: "uploads"
-
-  # Or cloud provider configuration
-  # STORAGE_TYPE: "s3"
-  # AWS_BUCKET_NAME: "my-bucket"
-  # AWS_REGION: "us-east-1"
-```
-
-Example deployment:
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: my-app
-spec:
-  template:
-    spec:
-      containers:
-      - name: my-app
-        envFrom:
-        - configMapRef:
-            name: storage-config
-        volumeMounts:
-        - name: storage-volume
-          mountPath: /data/storage
-      volumes:
-      - name: storage-volume
-        persistentVolumeClaim:
-          claimName: storage-pvc
-```
-
-## Advanced Usage
-
-### Custom Metadata
-
-```java
-Map<String, String> metadata = new HashMap<>();
-metadata.put("contentLanguage", "en-US");
-metadata.put("classification", "confidential");
-metadata.put("uploaded-by", "my-app");
-metadata.put("timestamp", String.valueOf(System.currentTimeMillis()));
-
-StorageConfig config = StorageConfig.forType("local")
-    .withProperty("basePath", "/data/storage");
-StorageUploader uploader = StorageFactory.createUploader(config);
-
-uploader.upload(sourcePath, "destination/file.txt", metadata)
-    .thenAccept(result -> System.out.println("Uploaded with metadata"));
-```
-
-### Stream Upload
-
-```java
-InputStream inputStream = // your input stream
-StorageConfig config = StorageConfig.forType("mount")
-    .withProperty("basePath", "/mnt/data");
-StorageUploader uploader = StorageFactory.createUploader(config);
-
-uploader.upload(inputStream, "destination/file.txt")
-    .thenAccept(result -> System.out.println("Stream uploaded"));
-```
-
-### Error Handling
-
-```java
-StorageConfig config = StorageConfig.forType("local")
-    .withProperty("basePath", "/data/storage");
-StorageUploader uploader = StorageFactory.createUploader(config);
-
-uploader.upload(sourcePath, "destination/file.txt")
+uploader.upload(path, destination, metadata)
     .thenAccept(result -> {
-        System.out.println("Upload successful");
+        System.out.println("Success: " + result.getDestination());
     })
-    .exceptionally(throwable -> {
-        if (throwable.getCause() instanceof StorageException) {
-            StorageException se = (StorageException) throwable.getCause();
-            System.err.println("Storage error: " + se.getMessage());
-        } else {
-            System.err.println("Unexpected error: " + throwable.getMessage());
+    .exceptionally(error -> {
+        if (error.getCause() instanceof StorageException) {
+            System.err.println("Storage error: " + error.getMessage());
         }
         return null;
     });
 ```
 
-## Building from Source
+## Testing
 
 ```bash
-mvn clean install
-```
-
-## Running Tests
-
-```bash
+# Run all tests
 mvn test
+
+# Run tests for specific module
+mvn test -pl azure-blob
 ```
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is provided as-is for educational and commercial use.
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit pull requests.
+
+## Support
+
+For issues and questions, please create an issue on GitHub.
+
+## Branches
+
+- **main**: Complete library with all storage providers
+- **only-azure**: This branch - Azure Blob Storage only
+
+## Version History
+
+- 1.0.0: Initial release with Azure Blob Storage support
