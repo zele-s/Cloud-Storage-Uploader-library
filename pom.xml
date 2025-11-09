@@ -14,16 +14,8 @@
 
     <modules>
         <module>core</module>
-        <module>local</module>
-        <module>aws-s3</module>
         <module>azure-blob</module>
-        <module>ftp</module>
-        <module>gcp-storage</module>
-        <module>google-drive</module>
-        <module>dropbox</module>
-        <module>box</module>
-        <!-- <module>sharepoint</module> --> <!-- Temporarily disabled due to Microsoft Graph SDK API compatibility issues -->
-        <!-- <module>examples</module> --> <!-- Temporarily disabled - uses direct provider imports instead of ServiceLoader approach -->
+        <module>examples</module>
     </modules>
 
     <properties>
