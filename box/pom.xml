@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.clouduploader</groupId>
+        <artifactId>cloud-storage-uploader</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>box</artifactId>
+    <name>Cloud Uploader - Box Module</name>
+    <description>Box storage provider implementation for Cloud Uploader</description>
+
+    <properties>
+        <box.sdk.version>4.4.0</box.sdk.version>
+    </properties>
+
+    <dependencies>
+        <!-- Cloud Uploader Core -->
+        <dependency>
+            <groupId>com.clouduploader</groupId>
+            <artifactId>core</artifactId>
+        </dependency>
+
+        <!-- Box SDK -->
+        <dependency>
+            <groupId>com.box</groupId>
+            <artifactId>box-java-sdk</artifactId>
+            <version>${box.sdk.version}</version>
+        </dependency>
+
+        <!-- Test Dependencies -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
