@@ -1,97 +1,54 @@
 # Cloud Storage Uploader - Azure Blob Storage
 
-A modular Java library for uploading files to Azure Blob Storage with a clean, extensible architecture. This branch focuses exclusively on Azure Blob Storage support.
+A simple, easy-to-use Java library for uploading files to Azure Blob Storage. **Just add one JAR** to your project and start uploading!
 
-## Features
+## Key Features
 
-- Unified interface for storage operations
-- ServiceLoader-based provider architecture
-- Asynchronous operations using CompletableFuture
-- Support for both file and stream-based uploads
-- Automatic content type detection
-- Custom metadata support
-- Comprehensive test coverage
-- Error handling and retry support
-
-## Supported Storage Provider
-
-- **Azure Blob Storage** - Full support for Azure Blob Storage with connection string authentication
+- **Single JAR dependency** - Only need the core JAR, Azure Blob Storage is included
+- **Simple API** - Easy-to-use builder pattern
+- **Asynchronous operations** - Built on CompletableFuture for non-blocking uploads
+- **File and Stream support** - Upload from filesystem or InputStream
+- **Automatic content type detection** - Smart MIME type detection
+- **Custom metadata** - Attach custom metadata to uploaded files
+- **Auto-create containers** - Automatically creates container if it doesn't exist
 
 ## Requirements
 
 - Java 17 or higher
-- Maven 3.x or higher
+- Maven 3.x or higher (for building)
 - Azure Storage Account
 
-## Architecture
+## Quick Start
 
-The library uses a modular architecture:
+### 1. Add Dependency
 
-- **Core Module**: Defines interfaces and base classes
-  - `StorageUploader`: Main interface for upload operations
-  - `StorageConfig`: Unified configuration management
-  - `StorageFactory`: Provider discovery using ServiceLoader
-  - `StorageProvider`: Provider implementation interface
-
-- **Azure Blob Module**: Azure Blob Storage implementation
-  - Discovered automatically via ServiceLoader
-  - Supports connection string authentication
-  - Full async support with CompletableFuture
-
-- **Examples Module**: Sample usage demonstrating the library
-
-## Getting Started
-
-### Building the Library
-
-```bash
-# Build all modules
-mvn clean install
-
-# Skip tests
-mvn clean install -DskipTests
-```
-
-### Using in Your Project
-
-Add the dependencies to your `pom.xml`:
+Add only the core dependency to your `pom.xml`:
 
 ```xml
-<dependencies>
-    <!-- Core library -->
-    <dependency>
-        <groupId>com.clouduploader</groupId>
-        <artifactId>core</artifactId>
-        <version>1.0.0</version>
-    </dependency>
-    
-    <!-- Azure Blob Storage provider -->
-    <dependency>
-        <groupId>com.clouduploader</groupId>
-        <artifactId>azure-blob</artifactId>
-        <version>1.0.0</version>
-    </dependency>
-</dependencies>
+<dependency>
+    <groupId>com.clouduploader</groupId>
+    <artifactId>core</artifactId>
+    <version>1.0.0</version>
+</dependency>
 ```
 
-## Usage Example
+That's it! Azure Blob Storage support is included in the core JAR.
 
-### Basic Upload
+### 2. Use in Your Code
 
 ```java
-import com.clouduploader.core.*;
+import com.clouduploader.core.CloudStorageUploader;
+import com.clouduploader.core.UploadResult;
 import java.nio.file.Paths;
 import java.util.Map;
 
-// Create configuration
-StorageConfig config = StorageConfig.forType("azure")
-    .withProperty("connectionString", "YOUR_AZURE_CONNECTION_STRING")
-    .withProperty("container", "your-container-name");
+// Create uploader with your Azure credentials
+CloudStorageUploader uploader = CloudStorageUploader.builder()
+    .connectionString("YOUR_AZURE_CONNECTION_STRING")
+    .container("your-container-name")
+    .build();
 
-// Create uploader via ServiceLoader
-StorageUploader uploader = StorageFactory.createUploader(config);
-
-// Upload file
+// Upload a file
 UploadResult result = uploader.upload(
     Paths.get("myfile.txt"),
     "destination/myfile.txt",
@@ -101,142 +58,236 @@ UploadResult result = uploader.upload(
 System.out.println("Uploaded: " + result.getDestination());
 ```
 
-### Configuration from Environment Variables
+## Building the Library
+
+```bash
+# Build all modules
+mvn clean install
+
+# Skip tests
+mvn clean install -DskipTests
+
+# Build without tests or compilation
+mvn clean install -Dmaven.test.skip=true
+```
+
+After building, you'll find:
+- `core/target/core-1.0.0.jar` - The main library JAR (includes Azure Blob Storage)
+- `examples/target/examples-1.0.0-jar-with-dependencies.jar` - Runnable example
+
+## Usage Examples
+
+### Basic File Upload
 
 ```java
-import com.clouduploader.core.*;
+import com.clouduploader.core.CloudStorageUploader;
+import java.nio.file.Paths;
 import java.util.Map;
 
-StorageConfig config = StorageConfig.forType("azure")
-    .withProperty("connectionString", System.getenv("AZURE_STORAGE_CONNECTION_STRING"))
-    .withProperty("container", System.getenv("AZURE_CONTAINER_NAME"));
+CloudStorageUploader uploader = CloudStorageUploader.builder()
+    .connectionString(System.getenv("AZURE_STORAGE_CONNECTION_STRING"))
+    .container("my-container")
+    .build();
 
-StorageUploader uploader = StorageFactory.createUploader(config);
+// Synchronous upload (blocks until complete)
+uploader.upload(
+    Paths.get("document.pdf"),
+    "documents/document.pdf",
+    Map.of("author", "John Doe", "department", "Sales")
+).get();
 ```
 
-## Azure Blob Storage Configuration
+### Async Upload with Callbacks
 
-### Required Properties
-
-- `connectionString`: Azure Storage connection string
-- `container`: Blob container name
-
-### Connection String Format
-
+```java
+uploader.upload(path, "uploads/file.txt", metadata)
+    .thenAccept(result -> {
+        System.out.println("Success! Size: " + result.getSize() + " bytes");
+        System.out.println("ETag: " + result.getIdentifier());
+    })
+    .exceptionally(error -> {
+        System.err.println("Upload failed: " + error.getMessage());
+        return null;
+    });
 ```
-DefaultEndpointsProtocol=https;AccountName=your_account;AccountKey=your_key;EndpointSuffix=core.windows.net
+
+### Stream Upload
+
+```java
+try (InputStream stream = new FileInputStream("data.json")) {
+    uploader.upload(
+        stream,
+        "api-data/response.json",
+        Map.of("timestamp", String.valueOf(System.currentTimeMillis()))
+    ).get();
+}
 ```
 
-### Finding Your Connection String
+### Using Environment Variables
 
-1. Go to Azure Portal (https://portal.azure.com)
+```java
+CloudStorageUploader uploader = CloudStorageUploader.builder()
+    .connectionString(System.getenv("AZURE_STORAGE_CONNECTION_STRING"))
+    .container(System.getenv("AZURE_CONTAINER_NAME"))
+    .build();
+
+if (!uploader.isReady()) {
+    System.err.println("Uploader not configured properly");
+    return;
+}
+```
+
+## Configuration
+
+### Azure Storage Connection String
+
+Get your connection string from Azure Portal:
+1. Go to https://portal.azure.com
 2. Navigate to your Storage Account
 3. Go to "Access keys" under Security + networking
-4. Copy the connection string from key1 or key2
+4. Copy the connection string
+
+Format:
+```
+DefaultEndpointsProtocol=https;AccountName=YOUR_ACCOUNT;AccountKey=YOUR_KEY;EndpointSuffix=core.windows.net
+```
+
+### Environment Variables
+
+Set these before running your application:
+
+**Windows (PowerShell):**
+```powershell
+$env:AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=https;..."
+$env:AZURE_CONTAINER_NAME="my-container"
+```
+
+**Linux/Mac:**
+```bash
+export AZURE_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=https;..."
+export AZURE_CONTAINER_NAME="my-container"
+```
 
 ## Running the Example
 
-Set environment variables:
-
 ```bash
-# Windows (PowerShell)
-$env:AZURE_STORAGE_CONNECTION_STRING="your_connection_string"
-$env:AZURE_CONTAINER_NAME="your_container"
+# Set environment variables (see above)
 
-# Linux/Mac
-export AZURE_STORAGE_CONNECTION_STRING="your_connection_string"
-export AZURE_CONTAINER_NAME="your_container"
-```
-
-Run the example:
-
-```bash
+# Build and run
 cd examples
 mvn clean package
 java -jar target/examples-1.0.0-jar-with-dependencies.jar /path/to/your/file.txt
+```
+
+## API Reference
+
+### CloudStorageUploader
+
+Main class for file uploads.
+
+#### Builder Methods
+
+```java
+CloudStorageUploader.builder()
+    .connectionString(String)  // Azure Storage connection string (required)
+    .container(String)         // Container name (required)
+    .build()                   // Build the uploader
+```
+
+#### Upload Methods
+
+```java
+// Upload from file
+CompletableFuture<UploadResult> upload(
+    Path sourcePath,
+    String destination,
+    Map<String, String> metadata
+)
+
+// Upload from stream
+CompletableFuture<UploadResult> upload(
+    InputStream inputStream,
+    String destination,
+    Map<String, String> metadata
+)
+
+// Check if ready
+boolean isReady()
+```
+
+### UploadResult
+
+Result object returned after successful upload.
+
+```java
+String getDestination()    // Destination path in blob storage
+String getIdentifier()     // ETag of the uploaded blob
+long getSize()            // File size in bytes
+String getContentType()   // MIME content type
 ```
 
 ## Project Structure
 
 ```
 cloud-storage-uploader/
-├── core/                           # Core interfaces and utilities
-│   └── src/main/java/
-│       └── com/clouduploader/core/
-│           ├── StorageUploader.java
-│           ├── StorageConfig.java
-│           ├── StorageFactory.java
-│           ├── StorageProvider.java
-│           └── ...
-├── azure-blob/                     # Azure Blob Storage implementation
-│   └── src/main/java/
-│       └── com/clouduploader/azure/
-│           ├── AzureBlobStorageUploader.java
-│           └── AzureBlobStorageProvider.java
-└── examples/                       # Usage examples
-    └── src/main/java/
-        └── com/clouduploader/examples/
-            └── CloudUploaderExample.java
-```
-
-## API Reference
-
-### StorageUploader Interface
-
-```java
-public interface StorageUploader {
-    // Upload from file path
-    CompletableFuture<UploadResult> upload(
-        Path sourcePath,
-        String destination,
-        Map<String, String> metadata
-    );
-    
-    // Upload from input stream
-    CompletableFuture<UploadResult> upload(
-        InputStream inputStream,
-        String destination,
-        Map<String, String> metadata
-    );
-    
-    // Check if uploader is ready
-    boolean isReady();
-}
-```
-
-### StorageConfig
-
-```java
-StorageConfig config = StorageConfig.forType("azure")
-    .withProperty("key", "value")
-    .withProperties(Map.of("key1", "value1", "key2", "value2"));
-```
-
-### UploadResult
-
-```java
-public class UploadResult {
-    String getDestination();    // File destination path
-    String getIdentifier();     // Provider-specific identifier (e.g., blob URL)
-    long getSize();            // File size in bytes
-    String getContentType();   // MIME content type
-}
+├── core/                              # Core library (includes Azure Blob Storage)
+│   ├── src/main/java/
+│   │   └── com/clouduploader/core/
+│   │       ├── CloudStorageUploader.java    # Main API
+│   │       ├── UploadResult.java
+│   │       ├── StorageException.java
+│   │       └── MimeTypeUtil.java
+│   └── pom.xml
+├── examples/                          # Usage examples
+│   ├── src/main/java/
+│   │   └── com/clouduploader/examples/
+│   │       └── CloudUploaderExample.java
+│   └── pom.xml
+├── pom.xml                            # Parent POM
+└── README.md
 ```
 
 ## Error Handling
 
+The library throws `StorageException` for storage-related errors:
+
+```java
+try {
+    uploader.upload(path, destination, metadata).get();
+} catch (ExecutionException e) {
+    if (e.getCause() instanceof StorageException) {
+        StorageException se = (StorageException) e.getCause();
+        System.err.println("Storage error: " + se.getMessage());
+    }
+}
+```
+
+For async operations:
+
 ```java
 uploader.upload(path, destination, metadata)
-    .thenAccept(result -> {
-        System.out.println("Success: " + result.getDestination());
-    })
     .exceptionally(error -> {
         if (error.getCause() instanceof StorageException) {
-            System.err.println("Storage error: " + error.getMessage());
+            // Handle storage-specific error
         }
         return null;
     });
 ```
+
+## Content Type Detection
+
+The library automatically detects content types using:
+1. Java's `Files.probeContentType()` (system-based detection)
+2. Extension-based fallback for common file types
+3. Default to `application/octet-stream` if unknown
+
+Supported extensions include: txt, pdf, jpg, png, gif, mp4, zip, json, xml, and many more.
+
+## Container Management
+
+- Containers are automatically created if they don't exist
+- Uses the container name specified in the builder
+- All uploads go to the same container
 
 ## Testing
 
@@ -244,27 +295,81 @@ uploader.upload(path, destination, metadata)
 # Run all tests
 mvn test
 
-# Run tests for specific module
-mvn test -pl azure-blob
+# Run tests for core module only
+mvn test -pl core
+
+# Run specific test
+mvn test -Dtest=CloudStorageUploaderTest
 ```
+
+## Deployment
+
+To deploy in your application:
+
+1. Build the library: `mvn clean install`
+2. The JAR will be in your local Maven repository (~/.m2/repository)
+3. Add the dependency to your application's pom.xml
+4. Use the `CloudStorageUploader` class
+
+For production deployment, consider:
+- Publishing to a private Maven repository
+- Using dependency management in parent POM
+- Setting appropriate timeout values for large files
+
+## Architecture
+
+**Simple and Straightforward:**
+- **Core Module** - Contains everything you need including Azure Blob Storage implementation
+- **Examples Module** - Demonstrates usage patterns
+
+**Benefits:**
+- ✅ Only one JAR to include
+- ✅ No complex ServiceLoader or plugin architecture
+- ✅ Simple, direct API
+- ✅ Easy to understand and debug
+
+## Branches
+
+- **main**: Complete library with all storage providers
+- **only-azure**: This branch - Simplified Azure-only version with single JAR
+
+## Version History
+
+- **1.0.0** - Initial release with integrated Azure Blob Storage support
+
+## FAQ
+
+**Q: Do I need to include azure-blob-storage SDK separately?**  
+A: No, it's included in the core JAR.
+
+**Q: Can I upload large files?**  
+A: Yes, the library supports files of any size supported by Azure Blob Storage.
+
+**Q: Is it thread-safe?**  
+A: Yes, `CloudStorageUploader` instances are thread-safe and can be reused.
+
+**Q: Can I use this in Spring Boot?**  
+A: Yes! Create a `@Bean` with your configuration and inject it where needed.
 
 ## License
 
 This project is provided as-is for educational and commercial use.
 
-## Contributing
-
-Contributions are welcome! Please feel free to submit pull requests.
-
 ## Support
 
-For issues and questions, please create an issue on GitHub.
+For issues and questions:
+- Create an issue on GitHub
+- Check existing issues for solutions
+- Review the examples in the `examples/` directory
 
-## Branches
+## Contributing
 
-- **main**: Complete library with all storage providers
-- **only-azure**: This branch - Azure Blob Storage only
+Contributions are welcome! Please:
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
 
-## Version History
+## Repository
 
-- 1.0.0: Initial release with Azure Blob Storage support
+GitHub: https://github.com/zele-s/Cloud-Storage-Uploader-library

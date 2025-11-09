@@ -14,14 +14,10 @@
     <name>Cloud Storage Uploader - Examples</name>
 
     <dependencies>
+        <!-- Only need core JAR - it includes Azure Blob Storage -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>azure-blob</artifactId>
-            <version>${project.version}</version>
         </dependency>
     </dependencies>
 
