@@ -21,6 +21,26 @@ class AbstractStorageUploaderTest {
         }
 
         @Override
+        public java.util.concurrent.CompletableFuture<DownloadResult> download(String source, Path destination) {
+            return null;
+        }
+
+        @Override
+        public java.util.concurrent.CompletableFuture<java.io.InputStream> downloadAsStream(String source) {
+            return null;
+        }
+
+        @Override
+        public java.util.concurrent.CompletableFuture<Boolean> exists(String path) {
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+
+        @Override
+        public java.util.concurrent.CompletableFuture<Boolean> delete(String path) {
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+
+        @Override
         public boolean isReady() {
             return true;
         }

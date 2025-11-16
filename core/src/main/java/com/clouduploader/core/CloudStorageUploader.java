@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -104,6 +105,112 @@ public class CloudStorageUploader {
     }
 
     /**
+     * Download a file from Azure Blob Storage to the local filesystem.
+     *
+     * @param source      Path in blob storage
+     * @param destination Local destination path
+     * @return CompletableFuture with download result
+     */
+    public CompletableFuture<DownloadResult> download(String source, Path destination) {
+        if (source == null || source.trim().isEmpty()) {
+            throw new IllegalArgumentException("Source path cannot be null or empty");
+        }
+        if (destination == null) {
+            throw new IllegalArgumentException("Destination path cannot be null");
+        }
+
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String normalizedSource = normalizeDestinationPath(source);
+                BlobClient blobClient = getBlobClient(normalizedSource);
+
+                if (!blobClient.exists()) {
+                    throw new StorageException("File not found in cloud storage: " + source);
+                }
+
+                // Create parent directories if needed
+                Path parent = destination.getParent();
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+
+                // Download the file
+                blobClient.downloadToFile(destination.toString(), true);
+
+                BlobProperties properties = blobClient.getProperties();
+                return createDownloadResult(normalizedSource, destination, properties);
+            } catch (IOException e) {
+                throw new StorageException("Failed to download file from Azure Blob Storage", e);
+            }
+        });
+    }
+
+    /**
+     * Download a file from Azure Blob Storage as an InputStream.
+     *
+     * @param source Path in blob storage
+     * @return CompletableFuture with InputStream
+     */
+    public CompletableFuture<InputStream> downloadAsStream(String source) {
+        if (source == null || source.trim().isEmpty()) {
+            throw new IllegalArgumentException("Source path cannot be null or empty");
+        }
+
+        return CompletableFuture.supplyAsync(() -> {
+            String normalizedSource = normalizeDestinationPath(source);
+            BlobClient blobClient = getBlobClient(normalizedSource);
+
+            if (!blobClient.exists()) {
+                throw new StorageException("File not found in cloud storage: " + source);
+            }
+
+            return blobClient.openInputStream();
+        });
+    }
+
+    /**
+     * Check if a file exists in Azure Blob Storage.
+     *
+     * @param path Path in blob storage
+     * @return CompletableFuture with true if exists, false otherwise
+     */
+public CompletableFuture<Boolean> exists(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return CompletableFuture.completedFuture(false);
+        }
+
+        return CompletableFuture.supplyAsync(() -> {
+            String normalizedPath = normalizeDestinationPath(path);
+            BlobClient blobClient = getBlobClient(normalizedPath);
+            return blobClient.exists();
+        });
+    }
+
+    /**
+     * Delete a file from Azure Blob Storage.
+     *
+     * @param path Path in blob storage
+     * @return CompletableFuture with true if deleted, false if didn't exist
+     */
+    public CompletableFuture<Boolean> delete(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            throw new IllegalArgumentException("Path cannot be null or empty");
+        }
+
+        return CompletableFuture.supplyAsync(() -> {
+            String normalizedPath = normalizeDestinationPath(path);
+            BlobClient blobClient = getBlobClient(normalizedPath);
+            
+            if (!blobClient.exists()) {
+                return false;
+            }
+
+            blobClient.delete();
+            return true;
+        });
+    }
+
+    /**
      * Check if the uploader is properly configured and ready to upload.
      *
      * @return true if ready, false otherwise
@@ -174,6 +281,21 @@ public class CloudStorageUploader {
                 .contentType(contentType)
                 .identifier(properties.getETag())
                 .build();
+    }
+
+    private DownloadResult createDownloadResult(String source, Path destination, BlobProperties properties) {
+        try {
+            long size = Files.exists(destination) ? Files.size(destination) : properties.getBlobSize();
+            return DownloadResult.builder()
+                    .source(source)
+                    .destination(destination)
+                    .size(size)
+                    .contentType(properties.getContentType())
+                    .identifier(properties.getETag())
+                    .build();
+        } catch (IOException e) {
+            throw new StorageException("Failed to create download result", e);
+        }
     }
 
     /**

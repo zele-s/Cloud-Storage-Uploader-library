@@ -1,27 +1,18 @@
-# Compiled class files
-*.class
+# Environment variables
+.env
 
-# Log files
-*.log
+# Credentials files
+*credentials*.json
+*service-account*.json
+*.pem
+*.key
 
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files
-*.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
-
-# Virtual machine crash logs
-hs_err_pid*
-replay_pid*
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
 
 # Maven
 target/
@@ -31,54 +22,16 @@ pom.xml.versionsBackup
 pom.xml.next
 release.properties
 dependency-reduced-pom.xml
-buildNumber.properties
-.mvn/timing.properties
-.mvn/wrapper/maven-wrapper.jar
 
-# Eclipse
-.classpath
-.project
-.settings/
-bin/
+# Build outputs
+*.class
+*.jar
+*.war
+*.ear
 
-# IntelliJ IDEA
-.idea/
-*.iml
-*.iws
-*.ipr
-out/
-
-# NetBeans
-nbproject/private/
-build/
-nbbuild/
-dist/
-nbdist/
-.nb-gradle/
-
-# VS Code
-.vscode/
-*.code-workspace
-
-# Mac
-.DS_Store
-
-# Windows
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-
-# Temporary files
-*.tmp
-*.bak
-*.swp
-*~.nib
-*.orig
-
-# Test output
-test-output/
+# Logs
 *.log
 
-# Build reports
-build/reports/
-
+# OS files
+.DS_Store
+Thumbs.db

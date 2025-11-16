@@ -8,12 +8,14 @@ public class UploadResult {
     private final String identifier;
     private final long size;
     private final String contentType;
+    private final String storageSignature;
 
     private UploadResult(Builder builder) {
         this.destination = builder.destination;
         this.identifier = builder.identifier;
         this.size = builder.size;
         this.contentType = builder.contentType;
+        this.storageSignature = builder.storageSignature;
     }
 
     public String getDestination() {
@@ -32,6 +34,10 @@ public class UploadResult {
         return contentType;
     }
 
+    public String getStorageSignature() {
+        return storageSignature;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -41,6 +47,7 @@ public class UploadResult {
         private String identifier;
         private long size;
         private String contentType;
+        private String storageSignature;
 
         public Builder destination(String destination) {
             this.destination = destination;
@@ -59,6 +66,11 @@ public class UploadResult {
 
         public Builder contentType(String contentType) {
             this.contentType = contentType;
+            return this;
+        }
+
+        public Builder storageSignature(String storageSignature) {
+            this.storageSignature = storageSignature;
             return this;
         }
 

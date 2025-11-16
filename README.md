@@ -11,6 +11,7 @@ A simple, easy-to-use Java library for uploading files to Azure Blob Storage. **
 - **Automatic content type detection** - Smart MIME type detection
 - **Custom metadata** - Attach custom metadata to uploaded files
 - **Auto-create containers** - Automatically creates container if it doesn't exist
+- **🔐 File Encryption** - Built-in AES-256 encryption with CRC32 integrity verification
 
 ## Requirements
 
@@ -74,6 +75,53 @@ mvn clean install -Dmaven.test.skip=true
 After building, you'll find:
 - `core/target/core-1.0.0.jar` - The main library JAR (includes Azure Blob Storage)
 - `examples/target/examples-1.0.0-jar-with-dependencies.jar` - Runnable example
+
+## File Encryption (New!)
+
+The library now includes a powerful encryption module for securing your files before upload:
+
+```java
+import com.clouduploader.core.*;
+import java.io.File;
+
+// Encrypt a file before uploading
+FileEncryptor encryptor = new FileEncryptor();
+File original = new File("confidential.pdf");
+File encrypted = new File("confidential.pdf.enc");
+
+EncryptionResult encResult = encryptor.encryptFile(original, encrypted);
+
+// Upload the encrypted file
+uploader.upload(Paths.get(encrypted.getAbsolutePath()), 
+                "secure/confidential.pdf.enc", 
+                Map.of()).get();
+
+// Save encryption key and CRC for later decryption
+byte[] key = encResult.getSymmetricKey();
+long crc = encResult.getOriginalCrc();
+
+// Later: Download and decrypt
+File downloaded = new File("downloaded.enc");
+uploader.downloadFile("secure/confidential.pdf.enc", downloaded.getAbsolutePath());
+
+File decrypted = new File("restored.pdf");
+DecryptionResult decResult = encryptor.decryptFile(downloaded, decrypted, key, crc);
+
+if (decResult.isCrcVerified()) {
+    System.out.println("✅ File decrypted and verified!");
+}
+```
+
+**Encryption Features:**
+- AES-256 symmetric encryption
+- CRC32 integrity verification
+- Secure key generation
+- Support for large files with streaming I/O
+
+📖 **See detailed documentation:**
+- [Quick Start Guide](QUICK_START_ENCRYPTION.md) - 5-minute introduction
+- [Full Documentation](ENCRYPTION_MODULE.md) - Complete reference
+- [Feature Summary](ENCRYPTION_FEATURE_SUMMARY.md) - Implementation details
 
 ## Usage Examples
 
@@ -230,10 +278,14 @@ String getContentType()   // MIME content type
 
 ```
 cloud-storage-uploader/
-├── core/                              # Core library (includes Azure Blob Storage)
+├── core/                              # Core library (includes Azure Blob Storage & Encryption)
 │   ├── src/main/java/
 │   │   └── com/clouduploader/core/
 │   │       ├── CloudStorageUploader.java    # Main API
+│   │       ├── FileEncryptor.java           # 🔐 Encryption API
+│   │       ├── EncryptionResult.java        # 🔐 Encryption result
+│   │       ├── DecryptionResult.java        # 🔐 Decryption result
+│   │       ├── EncryptionException.java     # 🔐 Encryption errors
 │   │       ├── UploadResult.java
 │   │       ├── StorageException.java
 │   │       └── MimeTypeUtil.java
@@ -241,10 +293,14 @@ cloud-storage-uploader/
 ├── examples/                          # Usage examples
 │   ├── src/main/java/
 │   │   └── com/clouduploader/examples/
-│   │       └── CloudUploaderExample.java
+│   │       ├── CloudUploaderExample.java
+│   │       └── FileEncryptionExample.java   # 🔐 Encryption examples
 │   └── pom.xml
 ├── pom.xml                            # Parent POM
-└── README.md
+├── README.md
+├── ENCRYPTION_MODULE.md               # 🔐 Encryption documentation
+├── ENCRYPTION_FEATURE_SUMMARY.md      # 🔐 Implementation summary
+└── QUICK_START_ENCRYPTION.md          # 🔐 Quick start guide
 ```
 
 ## Error Handling
@@ -350,6 +406,12 @@ A: Yes, `CloudStorageUploader` instances are thread-safe and can be reused.
 
 **Q: Can I use this in Spring Boot?**  
 A: Yes! Create a `@Bean` with your configuration and inject it where needed.
+
+**Q: How secure is the encryption?**  
+A: The library uses AES-256 (industry standard) with CBC mode and secure random IVs. However, you must manage encryption keys securely.
+
+**Q: Where should I store encryption keys?**  
+A: Never store keys in plain text. Use a Key Management Service (KMS), Hardware Security Module (HSM), or secure vault in production.
 
 ## License
 

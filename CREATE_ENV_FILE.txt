@@ -1,0 +1,106 @@
+===============================================================================
+INSTRUCTIONS: Create Your .env File
+===============================================================================
+
+Since .env files are protected, please create them manually:
+
+STEP 1: Create a new file named ".env" in the project root directory
+        Location: E:\cursorAi\Sarvesh_Task\fileupload\.env
+
+STEP 2: Copy and paste this content into the .env file:
+
+-------------------------------------------------------------------------------
+# Cloud Uploader Configuration
+# IMPORTANT: This file contains sensitive credentials. DO NOT commit to version control!
+
+# ==============================================================================
+# LOCAL STORAGE
+# ==============================================================================
+STORAGE_PATH=E:/temp/storage
+STORAGE_PERMISSIONS=rw-r--r--
+STORAGE_CREATE_DIRS=true
+
+# ==============================================================================
+# AZURE BLOB STORAGE (Fill these in for the example to work)
+# ==============================================================================
+AZURE_STORAGE_CONNECTION_STRING=
+AZURE_CONTAINER_NAME=
+
+# ==============================================================================
+# AWS S3
+# ==============================================================================
+AWS_BUCKET_NAME=
+AWS_REGION=us-east-1
+
+# ==============================================================================
+# GOOGLE CLOUD STORAGE
+# ==============================================================================
+GCP_BUCKET_NAME=
+GOOGLE_APPLICATION_CREDENTIALS=
+
+# ==============================================================================
+# GOOGLE DRIVE
+# ==============================================================================
+GOOGLE_CREDENTIALS_PATH=
+GOOGLE_DRIVE_FOLDER_ID=
+
+# ==============================================================================
+# DROPBOX
+# ==============================================================================
+DROPBOX_ACCESS_TOKEN=
+DROPBOX_BASE_PATH=/uploads
+
+# ==============================================================================
+# BOX
+# ==============================================================================
+BOX_ACCESS_TOKEN=
+BOX_FOLDER_ID=0
+
+# ==============================================================================
+# SHAREPOINT
+# ==============================================================================
+SHAREPOINT_CLIENT_ID=
+SHAREPOINT_CLIENT_SECRET=
+SHAREPOINT_TENANT_ID=
+SHAREPOINT_SITE_ID=
+SHAREPOINT_DRIVE_ID=
+
+# ==============================================================================
+# FTP
+# ==============================================================================
+FTP_HOST=
+FTP_PORT=21
+FTP_USERNAME=
+FTP_PASSWORD=
+-------------------------------------------------------------------------------
+
+STEP 3: Fill in your Azure credentials:
+        - AZURE_STORAGE_CONNECTION_STRING: Get from Azure Portal > Storage Account > Access keys
+        - AZURE_CONTAINER_NAME: Name of your blob container
+
+STEP 4: Save the file
+
+STEP 5: Delete this instruction file (CREATE_ENV_FILE.txt)
+
+===============================================================================
+EXAMPLE: How to get Azure Connection String
+===============================================================================
+
+1. Go to https://portal.azure.com
+2. Navigate to your Storage Account
+3. Click "Access keys" in the left sidebar
+4. Copy "Connection string" from key1 or key2
+5. It should look like:
+   DefaultEndpointsProtocol=https;AccountName=myaccount;AccountKey=ABC123...;EndpointSuffix=core.windows.net
+
+===============================================================================
+QUICK TEST
+===============================================================================
+
+After creating .env, run:
+
+    mvn clean install
+    java -jar examples/target/examples-1.0.0-jar-with-dependencies.jar path/to/test-file.txt
+
+===============================================================================
+
